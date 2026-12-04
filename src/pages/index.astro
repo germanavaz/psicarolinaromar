@@ -13,6 +13,35 @@ import recepcao from '../assets/photos/recepcao.jpg';
 import placa from '../assets/photos/placa.jpg';
 
 const manifestoWords = manifesto.lead.split(' ');
+
+// Dandelion seeds rising through the hero. Deterministic pseudo-random values,
+// so every build renders the same sky; non-uniform on purpose so the motion reads as air, not a pattern.
+const rnd = (i: number, n: number) => {
+  const v = Math.sin(i * 12.9898 + n * 78.233) * 43758.5453;
+  return v - Math.floor(v);
+};
+const risingSeeds = Array.from({ length: 12 }, (_, i) => {
+  const duration = 15 + rnd(i, 3) * 13; // 15–28s to cross the screen
+  return {
+    style: [
+      `--x:${(18 + rnd(i, 1) * 78).toFixed(1)}%`,
+      `--s:${(18 + rnd(i, 2) * 22).toFixed(0)}px`,
+      `--d:${duration.toFixed(1)}s`,
+      `--delay:${(-rnd(i, 4) * duration).toFixed(1)}s`, // already mid-flight on load
+      `--sway:${(12 + rnd(i, 5) * 34).toFixed(0)}px`,
+      `--sd:${(2.8 + rnd(i, 6) * 3.4).toFixed(1)}s`,
+      `--o:${(0.3 + rnd(i, 7) * 0.22).toFixed(2)}`,
+    ].join(';'),
+    extra: i >= 7, // fewer seeds on small screens
+  };
+});
+
+const gallery = [
+  { src: sala, key: 'a', widths: [480, 720, 958], sizes: '(min-width: 860px) 46vw, 64vw', caption: 'Sala de atendimento', alt: 'Sala de atendimento com sofá cinza, poltrona e parede de ripas de madeira iluminada' },
+  { src: placa, key: 'b', widths: [400, 640], sizes: '(min-width: 860px) 24vw, 64vw', caption: 'Espaço Transformação', alt: 'Placa do Espaço Transformação na porta do consultório' },
+  { src: detalhe, key: 'c', widths: [400, 640], sizes: '(min-width: 860px) 24vw, 64vw', caption: 'Detalhes', alt: 'Prateleira com suculentas e mesa com lápis de cor' },
+  { src: recepcao, key: 'd', widths: [400, 640], sizes: '(min-width: 860px) 24vw, 64vw', caption: 'Recepção', alt: 'Recepção com banco estofado e orquídea' },
+];
 const pad = (n: number) => String(n).padStart(2, '0');
 const year = new Date().getFullYear();
 ---
@@ -38,7 +67,7 @@ const year = new Date().getFullYear();
     <!-- ───────────── Hero ───────────── -->
     <!-- A tall track with a sticky full-screen stage: scrolling through it walks
          the camera into the garden, then the scene dissolves into paper. -->
-    <section class="hero" id="top" data-hero>
+    <section class="hero" id="top" data-hero data-pause-offscreen>
       <div class="hero-stage">
         <div class="hero-zoom" data-hero-zoom>
           <Picture
@@ -53,9 +82,15 @@ const year = new Date().getFullYear();
           />
         </div>
         <div class="hero-veil" data-hero-fadeout aria-hidden="true"></div>
-        <Seed class="drift-seed drift-seed--a" />
-        <Seed class="drift-seed drift-seed--b" />
-        <Seed class="drift-seed drift-seed--c" />
+        <div class="rising-seeds" aria-hidden="true">
+          {
+            risingSeeds.map((s) => (
+              <span class:list={['rise', { 'rise--extra': s.extra }]} style={s.style}>
+                <Seed class="rise-seed" weight={2.2} />
+              </span>
+            ))
+          }
+        </div>
 
         <div class="container hero-overlay" data-hero-fadeout>
         <div class="hero-copy">
@@ -228,31 +263,31 @@ const year = new Date().getFullYear();
           </ul>
         </div>
 
-        <div class="gallery">
-          <figure class="g g--a">
-            <div class="g-frame" data-reveal="image">
-              <Image src={sala} widths={[480, 720, 958]} sizes="(min-width: 960px) 46vw, 88vw" alt="Sala de atendimento com sofá cinza, poltrona e parede de ripas de madeira iluminada" />
-            </div>
-            <figcaption>Sala de atendimento</figcaption>
-          </figure>
-          <figure class="g g--b">
-            <div class="g-frame" data-reveal="image">
-              <Image src={placa} widths={[400, 640]} sizes="(min-width: 960px) 24vw, 60vw" alt="Placa do Espaço Transformação na porta do consultório" />
-            </div>
-            <figcaption>Espaço Transformação</figcaption>
-          </figure>
-          <figure class="g g--c">
-            <div class="g-frame" data-reveal="image">
-              <Image src={detalhe} widths={[400, 640]} sizes="(min-width: 960px) 24vw, 60vw" alt="Prateleira com suculentas e mesa com lápis de cor" />
-            </div>
-            <figcaption>Detalhes</figcaption>
-          </figure>
-          <figure class="g g--d">
-            <div class="g-frame" data-reveal="image">
-              <Image src={recepcao} widths={[400, 640]} sizes="(min-width: 960px) 24vw, 60vw" alt="Recepção com banco estofado e orquídea" />
-            </div>
-            <figcaption>Recepção</figcaption>
-          </figure>
+        <!-- Desktop: editorial grid. Mobile: an endless, self-moving strip; the
+             second (aria-hidden) set exists only so the loop has no seam. -->
+        <div class="gallery" data-pause-offscreen>
+          <div class="gallery-track">
+            {
+              gallery.map((p) => (
+                <figure class={`g g--${p.key}`}>
+                  <div class="g-frame" data-reveal="image">
+                    <Image src={p.src} widths={p.widths} sizes={p.sizes} alt={p.alt} />
+                  </div>
+                  <figcaption>{p.caption}</figcaption>
+                </figure>
+              ))
+            }
+            {
+              gallery.map((p) => (
+                <figure class="g g-clone" aria-hidden="true">
+                  <div class="g-frame">
+                    <Image src={p.src} widths={p.widths} sizes={p.sizes} alt="" loading="eager" />
+                  </div>
+                  <figcaption>{p.caption}</figcaption>
+                </figure>
+              ))
+            }
+          </div>
         </div>
       </div>
     </section>

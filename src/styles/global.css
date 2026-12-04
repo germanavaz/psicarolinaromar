@@ -628,40 +628,28 @@ section[id] {
   pointer-events: none;
 }
 
-.drift-seed {
+/* Dandelion seeds rising through the scene (positions/timings set inline per seed). */
+.rising-seeds {
   position: absolute;
-  z-index: 1;
-  width: 26px;
-  color: #fffaf0;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
   pointer-events: none;
+}
+
+.rise {
+  position: absolute;
+  left: var(--x);
+  top: 100%;
+  width: var(--s);
   opacity: 0;
-  filter: drop-shadow(0 1px 2px rgb(60 50 90 / 0.2));
 }
 
-.drift-seed--a {
-  left: 60%;
-  top: 46%;
-  --dx: -150px;
-  --dy: -270px;
-  --r: -24deg;
-}
-
-.drift-seed--b {
-  left: 74%;
-  top: 60%;
-  width: 20px;
-  --dx: 110px;
-  --dy: -320px;
-  --r: 18deg;
-}
-
-.drift-seed--c {
-  left: 54%;
-  top: 30%;
-  width: 16px;
-  --dx: -60px;
-  --dy: -220px;
-  --r: -12deg;
+.rise-seed {
+  width: 100%;
+  color: #fff;
+  transform-origin: 50% 30%;
+  filter: drop-shadow(0 0 1px rgb(70 60 45 / 0.18));
 }
 
 @media (max-width: 759px) {
@@ -683,15 +671,7 @@ section[id] {
     justify-content: center;
     border-top: 0;
   }
-  .drift-seed--a {
-    left: 30%;
-    top: 62%;
-  }
-  .drift-seed--b {
-    left: 70%;
-    top: 70%;
-  }
-  .drift-seed--c {
+  .rise--extra {
     display: none;
   }
 }
@@ -1105,6 +1085,12 @@ section[id] {
 }
 
 @media (min-width: 860px) {
+  .gallery-track {
+    display: contents;
+  }
+  .g-clone {
+    display: none;
+  }
   .gallery {
     display: grid;
     grid-template-columns: repeat(12, minmax(0, 1fr));
@@ -1135,24 +1121,22 @@ section[id] {
   }
 }
 
+/* Mobile: an endless strip; the paper-coloured fade on both edges hides where it begins and ends. */
 @media (max-width: 859px) {
   .gallery {
-    display: flex;
-    gap: 1rem;
-    overflow-x: auto;
-    scroll-snap-type: x mandatory;
-    overscroll-behavior-x: contain;
     margin-inline: calc(-1 * var(--gutter));
-    padding-inline: var(--gutter);
-    scroll-padding-inline: var(--gutter);
-    scrollbar-width: none;
+    overflow: hidden;
+    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 16%, #000 84%, transparent 100%);
+    mask-image: linear-gradient(90deg, transparent 0, #000 16%, #000 84%, transparent 100%);
   }
-  .gallery::-webkit-scrollbar {
-    display: none;
+  .gallery-track {
+    display: flex;
+    width: max-content;
   }
   .g {
-    flex: 0 0 74%;
-    scroll-snap-align: start;
+    flex: 0 0 auto;
+    width: 64vw;
+    padding-right: 1rem; /* spacing as padding keeps the -50% loop seamless */
   }
 }
 
@@ -1585,7 +1569,7 @@ section[id] {
 /* Hero entrance — the one choreographed moment on the page.
    Lead: headline lines rise out of their masks (furthest travel).
    Support: lede, actions, facts fade up 12px. Image: clip-path reveal.
-   Decoration: three seeds drift once, then they are gone. */
+   Decoration: dandelion seeds keep rising slowly; paused while off-screen. */
 @media (prefers-reduced-motion: no-preference) {
   .hero-title .line > span {
     animation: rise 1100ms var(--ease-out) both;
@@ -1601,18 +1585,40 @@ section[id] {
     animation: settle 2200ms var(--ease-out) both;
   }
 
-  .drift-seed {
-    animation: drift 15s var(--ease-in-out) 1.3s both;
+  .rising-seeds {
+    animation: fade 1600ms ease 500ms both;
   }
 
-  .drift-seed--b {
-    animation-duration: 18s;
-    animation-delay: 2.1s;
+  /* Constant motion → linear rise; the sway on the inner seed gives the air. */
+  .rise {
+    animation: seed-rise var(--d) linear var(--delay) infinite;
   }
 
-  .drift-seed--c {
-    animation-duration: 13s;
-    animation-delay: 3.4s;
+  .rise-seed {
+    animation: seed-sway var(--sd) var(--ease-in-out) var(--delay) infinite alternate;
+  }
+
+  /* Endless gallery strip on phones: constant speed, linear. */
+  @media (max-width: 859px) {
+    .gallery-track {
+      animation: marquee 34s linear infinite;
+    }
+    .gallery:active .gallery-track {
+      animation-play-state: paused;
+    }
+    html.js .gallery [data-reveal='image'] {
+      clip-path: none;
+    }
+    html.js .gallery [data-reveal='image'] img {
+      transform: none;
+    }
+  }
+
+  [data-offscreen] .rise,
+  [data-offscreen] .rise-seed,
+  [data-offscreen] .gallery-track,
+  .gallery[data-offscreen] .gallery-track {
+    animation-play-state: paused;
   }
 
   /* Scroll reveals: images only (text never waits on scroll). */
@@ -1696,23 +1702,33 @@ section[id] {
   }
 }
 
-@keyframes drift {
+@keyframes seed-rise {
   0% {
     opacity: 0;
-    transform: translate(0, 0) rotate(0deg);
+    transform: translate3d(0, 0, 0);
   }
-  12% {
-    opacity: 0.95;
-  }
-  50% {
-    transform: translate(calc(var(--dx) * 0.4 + 24px), calc(var(--dy) * 0.5)) rotate(calc(var(--r) * -0.5));
-  }
-  85% {
-    opacity: 0.8;
+  8%,
+  80% {
+    opacity: var(--o);
   }
   100% {
     opacity: 0;
-    transform: translate(var(--dx), var(--dy)) rotate(var(--r));
+    transform: translate3d(0, calc(-100svh - 160px), 0);
+  }
+}
+
+@keyframes seed-sway {
+  from {
+    transform: translateX(calc(var(--sway) * -1)) rotate(-10deg);
+  }
+  to {
+    transform: translateX(var(--sway)) rotate(10deg);
+  }
+}
+
+@keyframes marquee {
+  to {
+    transform: translate3d(-50%, 0, 0);
   }
 }
 
@@ -1772,8 +1788,27 @@ section[id] {
     height: 100svh;
   }
 
-  .drift-seed {
+  .rising-seeds {
     display: none;
+  }
+
+  /* No auto-moving strip: a plain swipeable row instead. */
+  .g-clone {
+    display: none;
+  }
+
+  @media (max-width: 859px) {
+    .gallery {
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scrollbar-width: none;
+      -webkit-mask-image: none;
+      mask-image: none;
+      padding-inline: var(--gutter);
+    }
+    .g {
+      scroll-snap-align: center;
+    }
   }
 
   html.js [data-reveal='image'] {

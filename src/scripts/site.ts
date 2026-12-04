@@ -168,8 +168,18 @@ function initHeroWalkFallback() {
   render();
 }
 
+/* Looping decoration (rising seeds, gallery strip) stops costing frames once it is off-screen. */
+function initOffscreenPause() {
+  const items = document.querySelectorAll<HTMLElement>('[data-pause-offscreen]');
+  const io = new IntersectionObserver((entries) => {
+    for (const e of entries) (e.target as HTMLElement).toggleAttribute('data-offscreen', !e.isIntersecting);
+  });
+  items.forEach((el) => io.observe(el));
+}
+
 initHeader();
 initHeroWalkFallback();
+initOffscreenPause();
 initReveals();
 initMobileCta();
 initRail();
