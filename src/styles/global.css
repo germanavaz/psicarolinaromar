@@ -259,7 +259,7 @@ section[id] {
   content: '';
   width: 2.25rem;
   height: 1px;
-  margin-inline: 0.85rem;
+  margin-right: 0.85rem;
   background: currentColor;
   opacity: 0.6;
 }
