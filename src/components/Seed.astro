@@ -1,0 +1,32 @@
+---
+// The dandelion seed from the brand mark, redrawn as a single-colour SVG.
+interface Props {
+  class?: string;
+  style?: string;
+}
+const { class: className, style } = Astro.props;
+
+// Pappus: filaments fanning upward from the crown, each ending in a small dot.
+const crown = { x: 30, y: 34 };
+const filaments = [-162, -142, -124, -106, -90, -74, -56, -38, -18].map((deg, i) => {
+  const rad = (deg * Math.PI) / 180;
+  const len = 22 + ((i * 7) % 5); // slightly irregular lengths read as organic
+  const x = crown.x + Math.cos(rad) * len;
+  const y = crown.y + Math.sin(rad) * len;
+  const cx = crown.x + Math.cos(rad) * len * 0.55 + Math.sin(rad) * 2;
+  const cy = crown.y + Math.sin(rad) * len * 0.55;
+  return { d: `M${crown.x} ${crown.y} Q${cx.toFixed(1)} ${cy.toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)}`, x, y };
+});
+---
+
+<svg class={className} style={style} viewBox="0 0 60 110" fill="none" aria-hidden="true" focusable="false">
+  <g stroke="currentColor" stroke-width="0.9" stroke-linecap="round">
+    {filaments.map((f) => <path d={f.d} />)}
+    <path d="M30 34 C 30.5 55, 33 74, 31.5 96" />
+  </g>
+  <g fill="currentColor">
+    {filaments.map((f) => <circle cx={f.x.toFixed(1)} cy={f.y.toFixed(1)} r="1.35" />)}
+    <circle cx="30" cy="34" r="1.8" />
+    <ellipse cx="31.4" cy="101" rx="1.5" ry="6" />
+  </g>
+</svg>
